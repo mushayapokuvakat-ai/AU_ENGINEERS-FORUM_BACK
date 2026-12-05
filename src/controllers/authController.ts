@@ -44,7 +44,8 @@ export const register = async (req: Request, res: Response): Promise<void> => {
     });
   } catch (error: any) {
     if (error.name === 'ZodError') {
-      res.status(400).json({ message: 'Validation error', errors: error.errors });
+      const issues = error.issues || error.errors || [];
+      res.status(400).json({ message: issues[0]?.message || 'Validation error', errors: issues });
       return;
     }
     res.status(500).json({ message: 'Internal server error', error: error.message });
@@ -96,7 +97,8 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     });
   } catch (error: any) {
     if (error.name === 'ZodError') {
-      res.status(400).json({ message: 'Validation error', errors: error.errors });
+      const issues = error.issues || error.errors || [];
+      res.status(400).json({ message: issues[0]?.message || 'Validation error', errors: issues });
       return;
     }
     res.status(500).json({ message: 'Internal server error', error: error.message });

@@ -31,7 +31,8 @@ export const createProject = async (req: AuthRequest, res: Response): Promise<vo
     res.status(201).json({ message: 'Project created successfully', project });
   } catch (error: any) {
     if (error.name === 'ZodError') {
-      res.status(400).json({ message: 'Validation error', errors: error.errors });
+      const issues = error.issues || error.errors || [];
+      res.status(400).json({ message: issues[0]?.message || 'Validation error', errors: issues });
       return;
     }
     res.status(500).json({ message: 'Internal server error', error: error.message });
@@ -188,7 +189,8 @@ export const updateProject = async (req: AuthRequest, res: Response): Promise<vo
     res.status(200).json({ message: 'Project updated successfully', project: updatedProject });
   } catch (error: any) {
     if (error.name === 'ZodError') {
-      res.status(400).json({ message: 'Validation error', errors: error.errors });
+      const issues = error.issues || error.errors || [];
+      res.status(400).json({ message: issues[0]?.message || 'Validation error', errors: issues });
       return;
     }
     res.status(500).json({ message: 'Internal server error', error: error.message });
