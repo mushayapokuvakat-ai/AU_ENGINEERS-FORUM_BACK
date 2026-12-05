@@ -75,9 +75,21 @@ app.use('/api/posts', postRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/messages', messageRoutes);
 
+import prisma from './config/db';
+
 // Health / root route
 app.get('/', (req, res) => {
   res.status(200).json({ message: 'AU Engineers Platform API is running' });
+});
+
+// Warm-up health endpoint that wakes both Render and Neon PostgreSQL compute
+app.get('/api/health', async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.status(200).json({ status: 'ok', db: 'connected' });
+  } catch (err: any) {
+    res.status(503).json({ status: 'warming', error: err.message });
+  }
 });
 
 // Start server
