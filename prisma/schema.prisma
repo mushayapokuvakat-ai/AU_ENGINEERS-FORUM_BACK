@@ -1,0 +1,129 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  SUB_ADMIN
+  USER
+}
+
+enum UserStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  SUSPENDED
+  FLAGGED_INACTIVE
+}
+
+enum ProjectStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+model User {
+  id              String      @id @default(uuid())
+  username        String      @unique
+  email           String      @unique
+  password_hash   String
+  role            Role        @default(USER)
+  status          UserStatus  @default(PENDING_APPROVAL)
+  resume_url      String?
+  profile_picture String?
+  created_at      DateTime    @default(now())
+  updated_at      DateTime    @updatedAt
+
+  profile         Profile?
+  projectsCreated Project[]   @relation("ProjectCreator")
+  teams           TeamMember[]
+  posts           Post[]
+  comments        Comment[]
+  messagesSent    Message[]   @relation("SentMessages")
+  messagesRcvd    Message[]   @relation("ReceivedMessages")
+}
+
+model Profile {
+  id             String   @id @default(uuid())
+  user_id        String   @unique
+  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  full_name      String?
+  headline       String?
+  location       String?
+  banner_url     String?
+  bio            String?
+  skills         String[]
+  education      String?
+  experience     String?
+  experiences    Json?
+  educations     Json?
+  certifications Json?
+  github         String?
+  linkedin       String?
+  portfolio_url  String?
+}
+
+model Project {
+  id          String        @id @default(uuid())
+  creator_id  String
+  creator     User          @relation("ProjectCreator", fields: [creator_id], references: [id])
+  title       String
+  description String
+  deadline    DateTime?
+  github_link String?
+  status      ProjectStatus @default(OPEN)
+  created_at  DateTime      @default(now())
+  updated_at  DateTime      @updatedAt
+
+  members     TeamMember[]
+}
+
+model TeamMember {
+  id         String   @id @default(uuid())
+  project_id String
+  project    Project  @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  user_id    String
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  role       String?
+  joined_at  DateTime @default(now())
+
+  @@unique([project_id, user_id])
+}
+
+model Post {
+  id         String    @id @default(uuid())
+  author_id  String
+  author     User      @relation(fields: [author_id], references: [id], onDelete: Cascade)
+  content    String
+  image_url  String?
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+
+  comments   Comment[]
+}
+
+model Comment {
+  id         String   @id @default(uuid())
+  post_id    String
+  post       Post     @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  author_id  String
+  author     User     @relation(fields: [author_id], references: [id], onDelete: Cascade)
+  content    String
+  created_at DateTime @default(now())
+}
+
+model Message {
+  id          String   @id @default(uuid())
+  sender_id   String
+  sender      User     @relation("SentMessages", fields: [sender_id], references: [id], onDelete: Cascade)
+  receiver_id String
+  receiver    User     @relation("ReceivedMessages", fields: [receiver_id], references: [id], onDelete: Cascade)
+  content     String
+  read        Boolean  @default(false)
+  timestamp   DateTime @default(now())
+}
